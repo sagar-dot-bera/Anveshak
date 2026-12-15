@@ -224,6 +224,13 @@ export default function LiteratureReview() {
                               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                                 <FlaskConical className="w-3.5 h-3.5" /> Objective
                               </span>
+                              {review.status !== 'FULL_TEXT' && (
+                                <p className="text-xs text-slate-500">
+                                  {review.status === 'FAILED' ? 'Summary generation failed · metadata only'
+                                    : review.status === 'REINDEX_REQUIRED' ? 'Reindex required · metadata only'
+                                      : 'Full-text content unavailable · metadata only'}
+                                </p>
+                              )}
                               <p className="text-slate-600 text-xs text-justify leading-relaxed">{review.objective || 'N/A'}</p>
                             </div>
                             <div className="space-y-1">

@@ -3,12 +3,9 @@ package com.anveshak.model;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-import jakarta.annotation.Generated;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
@@ -28,8 +25,7 @@ import lombok.Setter;
 public class PaperSummary {
 
     @Id
-    @Column(name = "id", nullable = false)
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "paper_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private java.util.UUID id;
 
@@ -37,6 +33,9 @@ public class PaperSummary {
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "paper_id", nullable = false)
     private ResearchPaper paper;
+
+    @Column(name = "status", nullable = false, length = 24)
+    private String status;
 
     @Column(name = "objective", columnDefinition = "TEXT")
     private String objective;

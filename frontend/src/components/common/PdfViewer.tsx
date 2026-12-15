@@ -25,6 +25,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dis
 
 interface PdfViewerProps {
   paperId: string;
+  citationTarget?: { page: number } | null;
 }
 
 interface SearchMatch {
@@ -32,7 +33,7 @@ interface SearchMatch {
   snippet: string;
 }
 
-export default function PdfViewer({ paperId }: PdfViewerProps) {
+export default function PdfViewer({ paperId, citationTarget }: PdfViewerProps) {
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -79,7 +80,6 @@ export default function PdfViewer({ paperId }: PdfViewerProps) {
         setIsLoading(false);
       } catch (err: any) {
         if (!isMounted) return;
-        console.error('Error loading PDF document:', err);
         const errMsg = err.response?.data?.msg || err.response?.data?.error || err.message || 'Failed to render PDF document.';
         setError(errMsg);
         setIsLoading(false);
@@ -182,13 +182,13 @@ export default function PdfViewer({ paperId }: PdfViewerProps) {
 
             textLayerDiv.appendChild(span);
           }
-        } catch (e) {
-          console.warn('Could not render text selection layer:', e);
+        } catch {
+          // The canvas remains usable when the text layer cannot be rendered.
         }
       }
     } catch (err: any) {
       if (err?.name !== 'RenderingCancelledException') {
-        console.error('Error rendering page canvas:', err);
+        console.error('Could not render the PDF page.');
       }
     }
   }, [pdfDoc, currentPage, numPages, getRenderScale, rotation]);
@@ -261,8 +261,8 @@ export default function PdfViewer({ paperId }: PdfViewerProps) {
       if (matches.length > 0) {
         setCurrentPage(matches[0].pageNum);
       }
-    } catch (err) {
-      console.error('Search error:', err);
+    } catch {
+      console.error('Could not search this PDF.');
     } finally {
       setIsSearching(false);
     }
@@ -281,6 +281,12 @@ export default function PdfViewer({ paperId }: PdfViewerProps) {
     setActiveMatchIndex(prevIdx);
     setCurrentPage(searchResults[prevIdx].pageNum);
   };
+
+  useEffect(() => {
+    if (citationTarget && citationTarget.page >= 1 && citationTarget.page <= numPages) {
+      setCurrentPage(citationTarget.page);
+    }
+  }, [citationTarget, numPages]);
 
   // Page Navigation
   const goToPrevPage = () => setCurrentPage((prev) => Math.max(1, prev - 1));

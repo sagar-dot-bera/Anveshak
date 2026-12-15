@@ -31,7 +31,6 @@ import com.anveshak.DTOs.NewCollectionRequest;
 import com.anveshak.DTOs.NewPaperRequest;
 import com.anveshak.DTOs.LiteratureReviewRequest;
 import com.anveshak.DTOs.LiteratureReviewResponse;
-import com.anveshak.DTOs.PaperChunkBatchUploadRequest;
 import com.anveshak.DTOs.PaperComparisonRequest;
 import com.anveshak.DTOs.PaperComparisonResponse;
 import com.anveshak.DTOs.PaperLookupRequest;
@@ -73,8 +72,8 @@ public class PapersController {
     public ResponseEntity<LiteratureReviewResponse> generateLiteratureReview(
             @RequestHeader("Authorization") String authorizationHeader,
             @RequestBody @Valid LiteratureReviewRequest request) {
-        currentUserResolver.resolveUser(authorizationHeader);
-        return ResponseEntity.ok(paperSummaryService.getPaperReviewResponse(request));
+        User user = currentUserResolver.resolveUser(authorizationHeader);
+        return ResponseEntity.ok(paperSummaryService.getPaperReviewResponse(request, user));
     }
 
     @Operation(summary = "Create a new research paper", description = "Creates a new research paper for the authenticated user.")
@@ -86,43 +85,13 @@ public class PapersController {
         return ResponseEntity.status(201).body(researchPaperService.createPaper(user, request, pdfFile));
     }
 
-    @Operation(summary = "Start a client-embedded paper upload", description = "Creates the paper record and stores the PDF. Chunk text and embeddings (computed in-browser) are uploaded separately via the chunks batch endpoint, then finalized.")
-    @PostMapping(value = "/papers/upload/init", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ResearchPaperResponse> initPaperUpload(
-            @RequestHeader("Authorization") String authorizationHeader,
-            @RequestPart("paper") @Valid NewPaperRequest request,
-            @RequestPart("pdfFile") MultipartFile pdfFile) throws IOException {
-        User user = currentUserResolver.resolveUser(authorizationHeader);
-        return ResponseEntity.status(201).body(researchPaperService.initPaperUpload(user, request, pdfFile));
-    }
-
-    @Operation(summary = "Upload a batch of paper chunks", description = "Stores chunk text and embeddings computed client-side. Safe to retry - chunk indices already stored are skipped, which is what makes an interrupted upload resumable.")
-    @PostMapping("/papers/upload/{paperId}/chunks")
-    public ResponseEntity<Void> uploadPaperChunksBatch(
-            @RequestHeader("Authorization") String authorizationHeader,
-            @PathVariable UUID paperId,
-            @RequestBody @Valid PaperChunkBatchUploadRequest request) {
-        User user = currentUserResolver.resolveUser(authorizationHeader);
-        researchPaperService.uploadPaperChunksBatch(user, paperId, request.chunks());
-        return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "List already-uploaded chunk indices", description = "Used to resume an interrupted upload without recomputing or resending chunks the server already has.")
-    @GetMapping("/papers/upload/{paperId}/chunks")
-    public ResponseEntity<List<Integer>> getUploadedChunkIndices(
-            @RequestHeader("Authorization") String authorizationHeader,
-            @PathVariable UUID paperId) {
-        User user = currentUserResolver.resolveUser(authorizationHeader);
-        return ResponseEntity.ok(researchPaperService.getUploadedChunkIndices(user, paperId));
-    }
-
-    @Operation(summary = "Finalize a client-embedded paper upload", description = "Call once all chunk batches have been uploaded; generates the AI summary and completes the paper.")
-    @PostMapping("/papers/upload/{paperId}/finalize")
-    public ResponseEntity<ResearchPaperResponse> finalizePaperUpload(
+    @Operation(summary = "Reindex an owned paper from its stored PDF")
+    @PostMapping("/papers/{paperId}/reindex")
+    public ResponseEntity<ResearchPaperResponse> reindex(
             @RequestHeader("Authorization") String authorizationHeader,
             @PathVariable UUID paperId) throws IOException {
         User user = currentUserResolver.resolveUser(authorizationHeader);
-        return ResponseEntity.ok(researchPaperService.finalizePaperUpload(user, paperId));
+        return ResponseEntity.ok(researchPaperService.reindex(paperId, user));
     }
 
     @Operation(summary = "Import paper into library", description = "Imports a paper directly into the user's library without requiring manual PDF upload.")
@@ -184,13 +153,13 @@ public class PapersController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Search research papers", description = "Semantic search over the authenticated user's library. The query embedding is computed client-side and sent as base64-encoded float32 bytes.")
+    @Operation(summary = "Search research papers", description = "Semantic search over the authenticated user's library.")
     @PostMapping("/papers/search/local")
     public ResponseEntity<List<ResearchPaperResponse>> searchPapers(
             @RequestHeader("Authorization") String authorizationHeader,
             @Valid @RequestBody LocalPaperSearchRequest request) {
         User user = currentUserResolver.resolveUser(authorizationHeader);
-        return ResponseEntity.ok(researchPaperService.semanticSearch(request.embeddingFloatArray(), user, request.threshold()));
+        return ResponseEntity.ok(researchPaperService.semanticSearch(request.query(), user, request.threshold()));
     }
 
     @Operation(summary = "List collections", description = "Lists all research paper collections for the authenticated user.")
@@ -204,14 +173,14 @@ public class PapersController {
         return ResponseEntity.ok(entity);
     }
 
-    @Operation(summary = "Search global papers", description = "Semantic search over the global arXiv index. The query embedding is computed client-side and sent as base64-encoded float32 bytes.")
+    @Operation(summary = "Search global papers", description = "Semantic search over the global arXiv index.")
     @PostMapping("/papers/search/global")
     public ResponseEntity<List<GlobalPaperDTO>> searchGlobalPapers(
             @RequestHeader("Authorization") String authorizationHeader,
             @Valid @RequestBody GlobalPaperSearchRequest request) {
         currentUserResolver.resolveUser(authorizationHeader);
 
-        return ResponseEntity.ok(globalPaperService.sematicSearchOnPaper(request.embeddingFloatArray(), request.limit(), request.threshold()));
+        return ResponseEntity.ok(globalPaperService.searchPapers(request.query(), request.limit(), request.threshold()));
     }
 
 }

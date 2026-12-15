@@ -1,0 +1,203 @@
+{
+  "title": "Cedar Classroom Ventilation Study",
+  "pages": [
+    "CEDAR CLASSROOM VENTILATION STUDY — Objective and setting. The Cedar study evaluated whether a window-mounted fan reduced classroom carbon dioxide during winter lessons. The trial enrolled 24 classrooms in six public schools in the Northvale district. The exposure period was eight weeks, from January to February. Participation required classrooms to have operable windows and comparable occupancy. The unit of randomization was the classroom, not the student.",
+    "Methods. Classrooms were randomly assigned in equal numbers to the fan and usual-practice groups. Each fan ran for ten minutes at the start of every teaching hour. Control classrooms continued their usual ventilation routines without a study fan. The research team placed a nondispersive infrared CO2 sensor at seated breathing height. Sensors recorded CO2 every five minutes. Technicians checked the sensors weekly against a reference instrument.",
+    "Analysis and outcomes. The primary outcome was the mean occupied-hour CO2 concentration, reported in parts per million. The analysis used a mixed-effects regression with a random intercept for school. Baseline CO2 and classroom occupancy were included as covariates. The analysts used the original classroom assignments in an intention-to-treat analysis. Measurements outside teaching hours were excluded. The preregistered secondary outcome was daily peak CO2.",
+    "Results. Mean occupied-hour CO2 was 920 ppm in the fan group and 1080 ppm in the control group. The adjusted difference was minus 140 ppm, with a 95% confidence interval from minus 190 to minus 90 ppm. Median fan adherence was 86 percent of scheduled intervals. The daily peak concentration was 1510 ppm with fans and 1690 ppm in control classrooms. The difference in mean room temperature was 0.4 degrees Celsius lower in the fan group.",
+    "Limitations. The study took place in a single district during winter, so the results may not generalize to warmer seasons or other building designs. Teachers knew their classroom's assignment, which may have changed their ventilation behavior. The team did not measure airborne pathogens, infection rates, or student academic performance. The team identified variation in classroom door placement and ceiling height. Common areas were not instrumented, and outdoor measurements were not collected for every school. Local maintenance staff recorded routine changes to heating schedules, but the analysis did not use these notes as covariates. Indoor concentrations can also vary with the location of observers, the weather, and door opening during class transitions. This report presents results for occupied classroom hours and should not be interpreted as a characterization of the entire building. The investigators treated accessibility and classroom comfort as practical considerations when planning a longer trial. They emphasized that weather and room schedules vary across schools, and observations collected in this district should be compared with data from future sites before making operational recommendations.\n\nA brief sensor outage affected two classrooms; the corresponding readings were treated as missing rather than imputed.",
+    "Interpretation and future work. The researchers concluded that scheduled fan operation lowered occupied-hour CO2 in the rooms studied. They described CO2 as an indicator of ventilation, not a direct measure of infection risk. The study recommends a summer replication with externally mounted sensors and a larger variety of building designs. A future study should also test whether the intervention changes measured particle concentrations. The study was funded by an internal Northvale school facilities grant."
+  ],
+  "questions": [
+    {
+      "id": "cedar-01",
+      "category": "factual",
+      "question": "What did the Cedar study investigate?",
+      "answer": "Whether a window-mounted fan reduced classroom carbon dioxide during winter lessons.",
+      "page": 1,
+      "support": "The Cedar study evaluated whether a window-mounted fan reduced classroom carbon dioxide during winter lessons."
+    },
+    {
+      "id": "cedar-02",
+      "category": "numerical",
+      "question": "How many classrooms and schools were enrolled?",
+      "answer": "24 classrooms across six public schools.",
+      "page": 1,
+      "support": "The trial enrolled 24 classrooms in six public schools in the Northvale district."
+    },
+    {
+      "id": "cedar-03",
+      "category": "follow-up",
+      "question": "How long did it last?",
+      "answer": "Eight weeks, from January to February.",
+      "page": 1,
+      "support": "The exposure period was eight weeks, from January to February.",
+      "standalone": "How long was the Cedar trial's exposure period?",
+      "preceding": "What did the Cedar study investigate?"
+    },
+    {
+      "id": "cedar-04",
+      "category": "methodology",
+      "question": "Was the study randomized by classroom or by student?",
+      "answer": "By classroom.",
+      "page": 1,
+      "support": "The unit of randomization was the classroom, not the student."
+    },
+    {
+      "id": "cedar-05",
+      "category": "methodology",
+      "question": "What happened in the control condition?",
+      "answer": "Usual ventilation routines continued without a study fan.",
+      "page": 2,
+      "support": "Control classrooms continued their usual ventilation routines without a study fan."
+    },
+    {
+      "id": "cedar-06",
+      "category": "numerical",
+      "question": "For how many minutes per teaching hour was the study fan run?",
+      "answer": "Ten minutes at the start of each teaching hour.",
+      "page": 2,
+      "support": "Each fan ran for ten minutes at the start of every teaching hour."
+    },
+    {
+      "id": "cedar-07",
+      "category": "factual",
+      "question": "Which instrument recorded carbon dioxide, and where was it placed?",
+      "answer": "A nondispersive infrared CO2 sensor at seated breathing height.",
+      "page": 2,
+      "support": "The research team placed a nondispersive infrared CO2 sensor at seated breathing height."
+    },
+    {
+      "id": "cedar-08",
+      "category": "follow-up",
+      "question": "How often did it record readings?",
+      "answer": "Every five minutes.",
+      "page": 2,
+      "support": "Sensors recorded CO2 every five minutes.",
+      "standalone": "How often did the study's CO2 sensors record measurements?",
+      "preceding": "Which instrument recorded carbon dioxide, and where was it placed?"
+    },
+    {
+      "id": "cedar-09",
+      "category": "methodology",
+      "question": "What was the trial's primary endpoint?",
+      "answer": "Mean occupied-hour CO2 concentration in parts per million.",
+      "page": 3,
+      "support": "The primary outcome was the mean occupied-hour CO2 concentration, reported in parts per million."
+    },
+    {
+      "id": "cedar-10",
+      "category": "methodology",
+      "question": "What regression model accounted for grouping by school?",
+      "answer": "Mixed-effects regression with a random intercept for school.",
+      "page": 3,
+      "support": "The analysis used a mixed-effects regression with a random intercept for school."
+    },
+    {
+      "id": "cedar-11",
+      "category": "methodology",
+      "question": "Which covariates were included in the model?",
+      "answer": "Baseline CO2 and classroom occupancy.",
+      "page": 3,
+      "support": "Baseline CO2 and classroom occupancy were included as covariates."
+    },
+    {
+      "id": "cedar-12",
+      "category": "methodology",
+      "question": "Did the analysis retain original group assignments?",
+      "answer": "Yes; it used an intention-to-treat analysis.",
+      "page": 3,
+      "support": "The analysts used the original classroom assignments in an intention-to-treat analysis."
+    },
+    {
+      "id": "cedar-13",
+      "category": "numerical",
+      "question": "What were the fan and control mean occupied-hour CO2 values?",
+      "answer": "920 ppm in the fan group and 1080 ppm in the control group.",
+      "page": 4,
+      "support": "Mean occupied-hour CO2 was 920 ppm in the fan group and 1080 ppm in the control group."
+    },
+    {
+      "id": "cedar-14",
+      "category": "numerical",
+      "question": "What was the adjusted CO2 difference and its 95% confidence interval?",
+      "answer": "Minus 140 ppm, 95% CI minus 190 to minus 90 ppm.",
+      "page": 4,
+      "support": "The adjusted difference was minus 140 ppm, with a 95% confidence interval from minus 190 to minus 90 ppm."
+    },
+    {
+      "id": "cedar-15",
+      "category": "numerical",
+      "question": "What percentage of scheduled fan intervals were followed at the median?",
+      "answer": "86 percent.",
+      "page": 4,
+      "support": "Median fan adherence was 86 percent of scheduled intervals."
+    },
+    {
+      "id": "cedar-16",
+      "category": "follow-up",
+      "question": "How does that restrict generalizability?",
+      "answer": "A single district in winter may not generalize to warmer seasons or other building designs.",
+      "page": 5,
+      "support": "The study took place in a single district during winter, so the results may not generalize to warmer seasons or other building designs.",
+      "standalone": "What limits generalizability from the study's single-district winter setting?",
+      "preceding": "How many classrooms and schools were enrolled?"
+    },
+    {
+      "id": "cedar-17",
+      "category": "methodology",
+      "question": "How were the missing measurements from the sensor outage treated?",
+      "answer": "Treated as missing, not imputed.",
+      "page": 5,
+      "support": "the corresponding readings were treated as missing rather than imputed."
+    },
+    {
+      "id": "cedar-18",
+      "category": "factual",
+      "question": "Who funded the study?",
+      "answer": "An internal Northvale school facilities grant.",
+      "page": 6,
+      "support": "The study was funded by an internal Northvale school facilities grant."
+    },
+    {
+      "id": "cedar-19",
+      "category": "follow-up",
+      "question": "What did they propose measuring in future work?",
+      "answer": "Measured particle concentrations.",
+      "page": 6,
+      "support": "A future study should also test whether the intervention changes measured particle concentrations.",
+      "standalone": "What did the authors propose measuring in future work?",
+      "preceding": "What did the Cedar study investigate?"
+    },
+    {
+      "id": "cedar-20",
+      "category": "unanswerable",
+      "question": "What was the manufacturer and retail price of the window fan?",
+      "answer": null
+    },
+    {
+      "id": "cedar-21",
+      "category": "unanswerable",
+      "question": "How much did student infection rates decrease?",
+      "answer": null
+    },
+    {
+      "id": "cedar-22",
+      "category": "unanswerable",
+      "question": "What model architecture was used to classify spoken Bengali?",
+      "answer": null
+    },
+    {
+      "id": "cedar-23",
+      "category": "unanswerable",
+      "question": "What was the median age of the teachers?",
+      "answer": null
+    },
+    {
+      "id": "cedar-24",
+      "category": "unanswerable",
+      "question": "How much electricity did the fans consume in kilowatt-hours?",
+      "answer": null
+    }
+  ]
+}

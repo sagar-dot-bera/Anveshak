@@ -17,14 +17,14 @@ const DEFAULT_KEYWORDS = ['Machine Learning', 'NLP'];
 const DEFAULT_ANALYSIS_STEPS: AnalysisStep[] = [
   {
     id: 'extraction',
-    label: 'Extraction',
-    description: 'Extracting text and identifying bibliographic data.',
+    label: 'Upload',
+    description: 'Sending the PDF and metadata to the server.',
     status: 'waiting',
   },
   {
     id: 'embedding',
-    label: 'Embedding',
-    description: 'Vectorizing content for semantic search capabilities.',
+    label: 'Indexing',
+    description: 'Extracting text and indexing passages on the server.',
     status: 'waiting',
   },
   {

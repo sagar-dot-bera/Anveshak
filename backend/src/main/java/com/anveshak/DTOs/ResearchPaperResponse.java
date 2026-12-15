@@ -13,6 +13,9 @@ public record ResearchPaperResponse(
         Integer publicationYear,
         String pdfUrl,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Boolean fullTextAvailable,
+        boolean reindexRequired,
+        String summaryStatus) {
 
 }

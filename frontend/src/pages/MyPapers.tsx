@@ -15,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { listPapers, deletePaper } from '@/api/papersApi';
+import { listPapers, deletePaper, reindexPaper } from '@/api/papersApi';
+import { getApiErrorMessage } from '@/lib/apiError';
 import type { ResearchPaperResponse } from '@/lib/types';
 
 export default function MyPapers() {
@@ -45,6 +46,22 @@ export default function MyPapers() {
       const errMsg = err.response?.data?.msg || err.response?.data?.error || 'Failed to delete paper.';
       toast.error('Deletion failed', { description: errMsg });
     },
+  });
+
+  const reindexMutation = useMutation({
+    mutationFn: reindexPaper,
+    onSuccess: (paper) => {
+      queryClient.invalidateQueries({ queryKey: ['papers'] });
+      queryClient.invalidateQueries({ queryKey: ['chatMessages'] });
+      if (paper.fullTextAvailable === false) {
+        toast.warning('Metadata indexed; full-text content unavailable');
+      } else if (paper.summaryStatus === 'FAILED') {
+        toast.warning('Paper indexed; summary unavailable');
+      } else {
+        toast.success('Paper reindexed');
+      }
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error, 'Could not reindex this paper.')),
   });
 
   // Extract all categories/keywords across papers for filter tabs
@@ -217,6 +234,12 @@ export default function MyPapers() {
                   {paper.abstractText || 'No abstract text available.'}
                 </p>
 
+                {paper.reindexRequired ? (
+                  <p className="text-xs text-slate-600">Reindex to enable semantic search and PDF citations.</p>
+                ) : paper.fullTextAvailable === false ? (
+                  <p className="text-xs text-slate-600">Metadata only · full-text content unavailable</p>
+                ) : null}
+
                 {/* Keywords Tags */}
                 {paper.keywords && paper.keywords.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
@@ -243,6 +266,13 @@ export default function MyPapers() {
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Talk to Paper</span>
                   </button>
+                  {paper.reindexRequired && (
+                    <button type="button" disabled={reindexMutation.isPending}
+                      onClick={() => reindexMutation.mutate(paper.id)}
+                      className="text-xs font-semibold text-deep-indigo disabled:opacity-50">
+                      {reindexMutation.isPending && reindexMutation.variables === paper.id ? 'Reindexing…' : 'Reindex'}
+                    </button>
+                  )}
                 </div>
 
                 {/* Delete Button */}

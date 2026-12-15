@@ -20,13 +20,23 @@ public interface ResearchPaperRepository extends JpaRepository<ResearchPaper, UU
 
     Optional<ResearchPaper> findByIdAndOwner(UUID id, User owner);
 
+    boolean existsByPdfUrlAndOwnerNot(String pdfUrl, User owner);
+
     Optional<ResearchPaper> findByOwnerAndTitle(User owner, String title);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from ResearchPaper p where p.id = :id and p.owner = :owner")
+    Optional<ResearchPaper> lockOwnedPaper(UUID id, User owner);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_READ)
+    @Query("select p from ResearchPaper p where p.id = :id and p.owner = :owner")
+    Optional<ResearchPaper> lockOwnedEvidence(UUID id, User owner);
 
     @Query(value = """
             SELECT *
             FROM research_papers
             WHERE owner_id = :ownerId
-            AND embedding IS NOT NULL
+            AND rag_index_version > 0 AND embedding IS NOT NULL
             AND (1 - (embedding <=> CAST(:queryEmbedding AS text)::vector)) >= :threshold
             ORDER BY embedding <=> CAST(:queryEmbedding AS text)::vector
             LIMIT :limit

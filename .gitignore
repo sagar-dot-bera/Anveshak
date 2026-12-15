@@ -1,6 +1,10 @@
 HELP.md
 target/
-docs/
+docs/*
+!docs/RAG_IMPROVEMENT_REPORT.md
+!docs/rag_eval/
+embeddingService/.venv/
+**/__pycache__/
 **/wheels/
 **/design/
 **/docker-data/

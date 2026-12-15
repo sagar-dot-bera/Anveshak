@@ -6,11 +6,9 @@ import type {
   PaperComparisonResponse,
   LiteratureReviewResponse,
   GlobalPaperResponse,
-  PaperChunkUpload,
   LocalPaperSearchRequest,
   GlobalPaperSearchRequest,
 } from '@/lib/types';
-import { embedQuery } from '@/lib/embedding/embedQuery';
 
 /** List all papers for the current user. */
 export async function listPapers(): Promise<ResearchPaperResponse[]> {
@@ -32,6 +30,7 @@ export async function getPaper(
 export async function createPaper(
   paper: NewPaperRequest,
   pdfFile: File,
+  onUploadProgress?: (percent: number) => void,
 ): Promise<ResearchPaperResponse> {
   const formData = new FormData();
   formData.append(
@@ -43,56 +42,19 @@ export async function createPaper(
   const { data } = await apiClient.post<ResearchPaperResponse>(
     '/papers',
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: ({ progress }) => {
+        if (progress != null) onUploadProgress?.(Math.round(progress * 100));
+      },
+    },
   );
   return data;
 }
 
-// ── Client-embedded paper upload ────────────────────────────
-// Companion to createPaper() above: instead of the backend extracting text,
-// chunking and embedding, the browser does that (via ONNX Runtime Web) and
-// pushes chunk batches incrementally, which is what makes the upload
-// resumable and keeps the server request small.
-
-/** Creates the paper record + uploads the PDF. Chunks come later. */
-export async function initPaperUpload(
-  paper: NewPaperRequest,
-  pdfFile: File,
-): Promise<ResearchPaperResponse> {
-  const formData = new FormData();
-  formData.append(
-    'paper',
-    new Blob([JSON.stringify(paper)], { type: 'application/json' }),
-  );
-  formData.append('pdfFile', pdfFile);
-
-  const { data } = await apiClient.post<ResearchPaperResponse>(
-    '/papers/upload/init',
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
-  );
-  return data;
-}
-
-/** Uploads one batch of client-embedded chunks. Retried batches are a no-op for chunks already stored. */
-export async function uploadPaperChunksBatch(
-  paperId: string,
-  chunks: PaperChunkUpload[],
-): Promise<void> {
-  await apiClient.post(`/papers/upload/${paperId}/chunks`, { chunks });
-}
-
-/** Chunk indices already stored for a paper - used to resume an interrupted upload. */
-export async function getUploadedChunkIndices(paperId: string): Promise<number[]> {
-  const { data } = await apiClient.get<number[]>(`/papers/upload/${paperId}/chunks`);
-  return data;
-}
-
-/** Call once all chunk batches are uploaded to generate the AI summary and complete the paper. */
-export async function finalizePaperUpload(paperId: string): Promise<ResearchPaperResponse> {
-  const { data } = await apiClient.post<ResearchPaperResponse>(
-    `/papers/upload/${paperId}/finalize`,
-  );
+/** Rebuild an existing paper from its stored PDF. Safe to retry. */
+export async function reindexPaper(paperId: string): Promise<ResearchPaperResponse> {
+  const { data } = await apiClient.post<ResearchPaperResponse>(`/papers/${paperId}/reindex`);
   return data;
 }
 
@@ -124,13 +86,12 @@ export async function deletePaper(paperId: string): Promise<void> {
   await apiClient.delete(`/papers/${paperId}`);
 }
 
-/** Semantic search across the user's papers (local). Query embedding is computed client-side. */
+/** Semantic search across the user's papers (local). */
 export async function searchPapersLocal(
   query: string,
   threshold: number = 0.0,
 ): Promise<ResearchPaperResponse[]> {
-  const embedding = await embedQuery(query);
-  const request: LocalPaperSearchRequest = { embedding, threshold };
+  const request: LocalPaperSearchRequest = { query, threshold };
   const { data } = await apiClient.post<ResearchPaperResponse[]>(
     '/papers/search/local',
     request,
@@ -138,14 +99,13 @@ export async function searchPapersLocal(
   return data;
 }
 
-/** Semantic search across global papers. Query embedding is computed client-side. */
+/** Semantic search across global papers. */
 export async function searchPapersGlobal(
   query: string,
   limit: number = 10,
   threshold: number = 0.0,
 ): Promise<GlobalPaperResponse[]> {
-  const embedding = await embedQuery(query);
-  const request: GlobalPaperSearchRequest = { embedding, limit, threshold };
+  const request: GlobalPaperSearchRequest = { query, limit, threshold };
   const { data } = await apiClient.post<GlobalPaperResponse[]>(
     '/papers/search/global',
     request,

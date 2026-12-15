@@ -120,17 +120,8 @@ public class GlobalPaperService {
 
     GlobalPaper fromArxivToGlobalPaper(GlobalPaperDTO arxivPaper) {
         GlobalPaper newGlobalPaper = new GlobalPaper();
-        String text = """
-                Title:
-                %s
-
-                Abstract:
-                %s
-                """.formatted(
-                arxivPaper.getTitle(),
-                arxivPaper.getAbstractText());
-        float[] embedding = embeddingServiceClient
-                .getEmbedding(text);
+        float[] embedding = embeddingServiceClient.getDocumentEmbedding(
+                arxivPaper.getTitle(), arxivPaper.getAbstractText());
 
 
         newGlobalPaper.setTitle(arxivPaper.getTitle());
@@ -216,9 +207,9 @@ public class GlobalPaperService {
 
     }
 
-    public List<GlobalPaperDTO> sematicSearchOnPaper(float[] queryEmbedding, int limit, double threshold) {
+    public List<GlobalPaperDTO> searchPapers(String query, int limit, double threshold) {
 
-        PGvector queryVector = new PGvector(queryEmbedding);
+        PGvector queryVector = new PGvector(embeddingServiceClient.getQueryEmbedding(query));
         List<GlobalPaper> papers = globalPaperRepository.semanticSearch(queryVector.toString(), limit, threshold);
 
         List<GlobalPaperDTO> paperDTOs = new ArrayList<>();
@@ -241,8 +232,7 @@ public class GlobalPaperService {
     }
 
     public List<GlobalPaper> semanticSearchGlobalPapers(String query, int limit) {
-        float[] queryEmbedding = embeddingServiceClient.getQueryEmbedding(query);
-        PGvector queryVector = new PGvector(queryEmbedding);
+        PGvector queryVector = new PGvector(embeddingServiceClient.getQueryEmbedding(query));
         // Use threshold 0.0 to return all results ordered by relevance
         List<GlobalPaper> papers = globalPaperRepository.semanticSearch(queryVector.toString(), limit, 0.0);
 

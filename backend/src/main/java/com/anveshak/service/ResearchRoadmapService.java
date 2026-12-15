@@ -89,7 +89,7 @@ public class ResearchRoadmapService {
         roadmapDTO.setCreatedAt(roadmap.getCreatedAt());
         roadmapDTO.setStages(stageDTOs);
 
-        log.info("Retrieved roadmap: {} with {} stages.", roadmap.getTitle(), stageDTOs.size());
+        log.info("Retrieved roadmap {} with {} stages.", roadmap.getId(), stageDTOs.size());
 
         return roadmapDTO;
     }
@@ -99,8 +99,6 @@ public class ResearchRoadmapService {
         String userTopic = roadmapRequest.request().trim();
         RoadmapResponse roadmapResponse = generateRoadmap(userTopic);
 
-        log.info("Generated roadmap response with title: {} and AI-topic: {}", roadmapResponse.title(),
-                roadmapResponse.topic());
 
         // Override AI-generated topic with the exact topic the user entered
         RoadmapResponse correctedResponse = new RoadmapResponse(
@@ -158,11 +156,10 @@ public class ResearchRoadmapService {
         for (RoadmapStage stage : stages) {
 
             List<GlobalPaper> papers = globalPaperService
-                    .semanticSearchGlobalPapers(stage.getDescription() + stage.getTitle(), 2);
+                    .semanticSearchGlobalPapers(stage.getTitle() + "\n" + stage.getDescription(), 2);
             List<GlobalPaperDTO> paperDTOs = new ArrayList<>();
             int rank = 1;
             for (GlobalPaper paper : papers) {
-                log.info("Paper: {} with title: {}", paper.getId());
                 saveRoadmapStagePaper(stage, paper, rank++);
                 paperDTOs.add(globalPaperService.toGlobalPaperDTO(paper));
             }
@@ -173,7 +170,7 @@ public class ResearchRoadmapService {
             stageDTO.setOrder(stage.getStageOrder());
             stageDTO.setPapers(paperDTOs);
             stageDTOs.add(stageDTO);
-            log.info("Stage: {} with title: {} has {} papers", stage.getId(), stage.getTitle(), paperDTOs.size());
+            log.info("Stage {} has {} papers", stage.getId(), paperDTOs.size());
         }
 
         return stageDTOs;
@@ -224,7 +221,6 @@ public class ResearchRoadmapService {
         roadmap.setTopic(roadResponse.topic());
         roadmap.setCreatedAt(Instant.now());
         roadmap.setUpdatedAt(Instant.now());
-        log.info("Saving roadmap: {} with topic: {}", roadmap.getTitle(), roadmap.getTopic());
         return roadmapRepository.save(roadmap);
     }
 
@@ -234,7 +230,6 @@ public class ResearchRoadmapService {
 
         String response = geminiService.generateAnwerInJSON(prompt, geminiService.roadmapSchema());
 
-        log.debug("roadmap response: {}", response);
 
         ObjectMapper objectMapper = new ObjectMapper();
         RoadmapResponse roadmapResponse = objectMapper.readValue(response,

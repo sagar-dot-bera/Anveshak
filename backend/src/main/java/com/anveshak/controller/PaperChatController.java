@@ -75,8 +75,6 @@ public class PaperChatController {
             @PathVariable UUID sessionId,
             @Valid @RequestBody ChatMessageRequest request) {
         User user = currentUserResolver.resolveUser(authorizationHeader);
-        ChatMessageRequest sessionRequest = new ChatMessageRequest(request.message(), sessionId.toString(),
-                request.role(), request.embedding());
-        return ResponseEntity.ok(paperChatService.sendMessage(sessionRequest, user));
+        return ResponseEntity.ok(paperChatService.sendMessage(sessionId, request, user));
     }
 }

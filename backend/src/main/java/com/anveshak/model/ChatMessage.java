@@ -44,6 +44,13 @@ public class ChatMessage {
     @Column(name = "role", length = 30)
     private String role;
 
+    @Column(name = "answer_status", length = 24)
+    private String answerStatus;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "citations", columnDefinition = "jsonb")
+    private java.util.List<com.anveshak.DTOs.ChatMessageResponse.Source> citations;
+
     @NotBlank
     @Column(name = "content", columnDefinition = "TEXT", nullable = false)
     private String content;

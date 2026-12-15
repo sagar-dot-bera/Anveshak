@@ -99,8 +99,9 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
     }
 
-    @ExceptionHandler(IOException.class)
-    ResponseEntity<ErrorResponse> handleIOException(IOException ex) {
-        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", ex.getMessage());
+    @ExceptionHandler({IOException.class, java.io.UncheckedIOException.class})
+    ResponseEntity<ErrorResponse> handleIOException(Exception ex) {
+        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "PDF or response processing failed",
+                "The operation could not be completed.");
     }
 }

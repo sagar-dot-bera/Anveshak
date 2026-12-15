@@ -1,13 +1,8 @@
 package com.anveshak.DTOs;
 
-import com.anveshak.Helper.EmbeddingCodec;
+import jakarta.validation.constraints.*;
 
-import jakarta.validation.constraints.NotBlank;
-
-/** Semantic search over the global arXiv index, embedding computed client-side. */
-public record GlobalPaperSearchRequest(@NotBlank String embedding, int limit, double threshold) {
-
-    public float[] embeddingFloatArray() {
-        return EmbeddingCodec.decode(embedding, "search query");
-    }
-}
+public record GlobalPaperSearchRequest(
+        @NotBlank @Size(max = 4000) String query,
+        @Min(1) @Max(100) int limit,
+        @DecimalMin("-1.0") @DecimalMax("1.0") double threshold) {}

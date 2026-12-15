@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.anveshak.config.GeminiConfig;
-import com.anveshak.model.PaperChunk;
 import com.anveshak.model.PaperSummary;
 import com.google.genai.Client;
 import com.google.genai.types.GenerateContentConfig;
@@ -24,31 +26,31 @@ public class GeminiService {
         private final Client geminiClient;
         private final PromptService promptService;
 
+        @Value("${google-gemini.model:gemini-3.5-flash}")
+        private String model;
+
         public GeminiService(GeminiConfig geminiConfig, PromptService promptService) {
                 this.geminiClient = geminiConfig.geminiClient();
                 this.promptService = promptService;
         }
 
-        public String generateResponse(String message, List<PaperChunk> chunks, String role) {
-                String prompt = String.join("\n\n", promptService.buildPrompts(message, chunks, role));
-                return generateAnswer(prompt, null);
-        }
-
         public String generateAnswer(String prompt, @Nullable GenerateContentConfig config) {
                 // Prompts and answers contain paper text and user questions - sizes only.
                 log.info("Generating answer, prompt length: {} chars", prompt.length());
-                GenerateContentResponse response = geminiClient.models.generateContent(
-                                "gemini-3.5-flash",
-                                prompt,
-                                config);
-                String answer = response.text();
-                log.info("Generated answer, length: {} chars", answer == null ? 0 : answer.length());
-                return answer;
+                try {
+                        GenerateContentResponse response = geminiClient.models.generateContent(model, prompt, config);
+                        String answer = response.text();
+                        if (answer != null && !answer.isBlank()) {
+                                return answer;
+                        }
+                } catch (RuntimeException e) {
+                        log.warn("Gemini request failed");
+                }
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI generation is unavailable");
         }
 
         public String generateComparisonPrompt(List<PaperSummary> paperSummaries) {
-                String prompt = promptService.buildComparisonPrompt(paperSummaries);
-                return generateAnswer(prompt, null);
+                return promptService.buildComparisonPrompt(paperSummaries);
         }
 
         public String generateAnwerInJSON(String prompt, Schema responseSchema) {
@@ -60,6 +62,16 @@ public class GeminiService {
 
                 return generateAnswer(prompt, summaryConfig);
 
+        }
+
+        public String generateChatJson(String prompt, String system, Schema schema, int maxOutputTokens) {
+                return generateAnswer(prompt, GenerateContentConfig.builder()
+                        .systemInstruction(com.google.genai.types.Content.fromParts(
+                                com.google.genai.types.Part.fromText(system)))
+                        .responseMimeType("application/json")
+                        .responseSchema(schema)
+                        .maxOutputTokens(maxOutputTokens)
+                        .build());
         }
 
         Schema buildSummarySchema() {

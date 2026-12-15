@@ -50,6 +50,12 @@ public class ResearchPaper {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
+    @Column(name = "rag_index_version", nullable = false)
+    private int ragIndexVersion;
+
+    @Column(name = "full_text_available")
+    private Boolean fullTextAvailable;
+
     @Column(name = "title", length = 800)
     private String title;
 

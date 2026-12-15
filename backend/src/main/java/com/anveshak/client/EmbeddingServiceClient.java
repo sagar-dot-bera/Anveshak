@@ -4,85 +4,124 @@ import com.anveshak.DTOs.EmbedRequest;
 import com.anveshak.DTOs.EmbedResponse;
 import com.anveshak.Exception.EmbeddingServiceException;
 import com.anveshak.config.CacheConfiguration;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResponseErrorHandler;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
-@Slf4j
 public class EmbeddingServiceClient {
+    private static final int DIMENSION = 384;
+    public static final int BATCH_SIZE = 16;
 
     private final RestTemplate restTemplate;
+    private final String url;
 
-    @Value("${embedding.service.url:http://localhost:8001}")
-    private String embeddingServiceUrl;
-
-    public EmbeddingServiceClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
-        this.restTemplate.setErrorHandler(new ResponseErrorHandler() {
-            @Override
-            public boolean hasError(ClientHttpResponse response) throws IOException {
-                return response.getStatusCode().is4xxClientError() ||
-                        response.getStatusCode().is5xxServerError();
-            }
-
-            public void handleError(ClientHttpResponse response) throws IOException {
-                log.error("Embedding service error: {}", response.getStatusCode());
-            }
-        });
+    public EmbeddingServiceClient(@Value("${embedding.service.url:http://localhost:8001}") String url) {
+        this.url = url;
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(30));
+        this.restTemplate = new RestTemplate(factory);
     }
 
-    /**
-     * Cached variant of {@link #getEmbedding} for short, repeatable search
-     * queries. Don't use it for document text (chunks, abstracts) - those are
-     * embedded once and would only evict useful entries.
-     */
     @Cacheable(cacheNames = CacheConfiguration.QUERY_EMBEDDINGS, sync = true)
     public float[] getQueryEmbedding(String query) {
-        return getEmbedding(query);
+        if (query == null || query.isBlank() || query.length() > 4_000) {
+            throw new IllegalArgumentException("Query must contain between 1 and 4000 characters");
+        }
+        return vector(post("/embed", new EmbedRequest(query), EmbedResponse.class, true));
     }
 
-    /**
-     * Call the embedding service to get embeddings for the given text.
-     * Timeout: 2 seconds. On timeout/error: throw EmbeddingServiceException
-     * 
-     * @param text The text to embed
-     * @return float array of embeddings
-     */
-    public float[] getEmbedding(String text) {
+    public float[] getDocumentEmbedding(String title, String abstractText) {
+        return vector(post("/embed/document",
+                new DocumentRequest(title, abstractText == null ? "" : abstractText),
+                EmbedResponse.class, false));
+    }
+
+    public List<String> chunkPage(String text) {
+        var response = post("/chunk", new EmbedRequest(text), PageChunks.class, false);
+        if (response.chunks() == null || response.chunks().isEmpty()
+                || response.chunks().stream().anyMatch(chunk -> chunk == null || chunk.isBlank())) {
+            throw invalidResponse();
+        }
+        return response.chunks();
+    }
+
+    public List<float[]> embedBatch(List<String> texts) {
+        if (texts.isEmpty() || texts.size() > BATCH_SIZE) {
+            throw new IllegalArgumentException("Invalid embedding batch size");
+        }
+        var response = post("/embed/batch", new BatchRequest(texts), BatchResponse.class, false);
+        if (response.items() == null || response.items().size() != texts.size()) {
+            throw invalidResponse();
+        }
+        List<float[]> vectors = new ArrayList<>(texts.size());
+        for (int i = 0; i < texts.size(); i++) {
+            var item = response.items().get(i);
+            if (item == null || item.index() == null || item.index() != i) {
+                throw invalidResponse();
+            }
+            vectors.add(vector(new EmbedResponse(item.embedding(), item.dimension())));
+        }
+        return vectors;
+    }
+
+    private <T> T post(String path, Object request, Class<T> responseType, boolean query) {
         try {
-            EmbedRequest request = new EmbedRequest(text);
-            String url = embeddingServiceUrl + "/embed";
-
-            EmbedResponse response = restTemplate.postForObject(url, request, EmbedResponse.class);
-
-            if (response == null || response.embedding() == null) {
-                throw new EmbeddingServiceException("Empty embedding response from service");
+            T response = restTemplate.postForObject(url + path, request, responseType);
+            if (response == null) {
+                throw invalidResponse();
             }
-
-            // Convert List<Float> to float[]
-            float[] result = new float[response.embedding().size()];
-            for (int i = 0; i < response.embedding().size(); i++) {
-                result[i] = response.embedding().get(i);
+            return response;
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().value() == 422) {
+                if (query) {
+                    throw new IllegalArgumentException("Query exceeds the embedding model input limit");
+                }
+                throw new EmbeddingServiceException("Encoder rejected document input");
             }
-
-            log.debug("Embedding generated with dimension: {}", result.length);
-            return result;
-
-        } catch (org.springframework.web.client.ResourceAccessException e) {
-            log.error("Embedding service timeout or connection error", e);
-            throw new EmbeddingServiceException("Embedding service unavailable");
-        } catch (Exception e) {
-            log.error("Error calling embedding service", e);
-            throw new EmbeddingServiceException("Error calling embedding service");
+            throw new EmbeddingServiceException("Encoder request failed");
+        } catch (RestClientException e) {
+            throw new EmbeddingServiceException("Encoder request failed");
         }
     }
+
+    private static float[] vector(EmbedResponse response) {
+        if (response.dimension() != DIMENSION || response.embedding() == null
+                || response.embedding().size() != DIMENSION) {
+            throw invalidResponse();
+        }
+        float[] result = new float[DIMENSION];
+        double normSquared = 0;
+        for (int i = 0; i < DIMENSION; i++) {
+            Float value = response.embedding().get(i);
+            if (value == null || !Float.isFinite(value)) {
+                throw invalidResponse();
+            }
+            result[i] = value;
+            normSquared += (double) value * value;
+        }
+        if (Math.abs(normSquared - 1) > 1e-3) {
+            throw invalidResponse();
+        }
+        return result;
+    }
+
+    private static EmbeddingServiceException invalidResponse() {
+        return new EmbeddingServiceException("Invalid encoder response");
+    }
+
+    private record DocumentRequest(String title, String abstractText) {}
+    private record PageChunks(List<String> chunks) {}
+    private record BatchRequest(List<String> texts) {}
+    private record BatchItem(Integer index, List<Float> embedding, int dimension) {}
+    private record BatchResponse(List<BatchItem> items) {}
 }

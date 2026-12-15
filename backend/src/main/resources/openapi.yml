@@ -611,6 +611,103 @@ paths:
                 items:
                   $ref: '#/components/schemas/ResearchPaperResponse'
 
+  /papers/search/local:
+    post:
+      tags: [Research Paper Management]
+      summary: Semantic search the current user's indexed papers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                threshold:
+                  type: number
+                  default: 0
+                  minimum: -1
+                  maximum: 1
+      responses:
+        '200':
+          description: Papers ranked by cosine similarity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResearchPaperResponse'
+        '400':
+          description: Invalid query or query exceeds the encoder token limit
+        '503':
+          description: Embedding service unavailable
+
+  /papers/search/global:
+    post:
+      tags: [Research Paper Management]
+      summary: Semantic search the global arXiv index
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query, limit]
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                threshold:
+                  type: number
+                  default: 0
+                  minimum: -1
+                  maximum: 1
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+      responses:
+        '200':
+          description: Papers ranked by cosine similarity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GlobalPaperSearchResult'
+        '400':
+          description: Invalid query or query exceeds the encoder token limit
+        '503':
+          description: Embedding service unavailable
+
+  /papers/{paperId}/reindex:
+    post:
+      tags: [Research Paper Management]
+      summary: Reindex an owned paper from the stored PDF
+      parameters:
+        - name: paperId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Index and summary status after the attempt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchPaperResponse'
+        '404':
+          description: Paper not found
+        '503':
+          description: Embedding service unavailable
+
   /papers/compare:
     post:
       tags: [Research Paper Management]
@@ -1176,7 +1273,7 @@ components:
 
     NewPaperRequest:
       type: object
-      required: [title, abstractText, authors, publicationYear, keywords]
+      required: [title, authors]
       properties:
         title:
           type: string
@@ -1213,7 +1310,7 @@ components:
 
     ResearchPaperResponse:
       type: object
-      required: [id, title, abstractText, authors, keywords, createdAt, updatedAt]
+      required: [id, title, authors, keywords, createdAt, updatedAt, reindexRequired]
       properties:
         id:
           type: string
@@ -1242,6 +1339,38 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+        fullTextAvailable:
+          type: boolean
+          nullable: true
+          description: Null for legacy papers until reindexed.
+        reindexRequired:
+          type: boolean
+        summaryStatus:
+          type: string
+          nullable: true
+          enum: [FULL_TEXT, METADATA_ONLY, FAILED, null]
+          description: Present for indexing operations; FULL_TEXT summaries use bounded excerpts.
+
+    GlobalPaperSearchResult:
+      type: object
+      properties:
+        paperId:
+          type: string
+        title:
+          type: string
+        abstractText:
+          type: string
+        authors:
+          type: string
+        categories:
+          type: string
+        doi:
+          type: string
+        paperUrl:
+          type: string
+        pdfUrl:
+          type: string
 
     NewCitationRequest:
       type: object
@@ -1288,7 +1417,16 @@ components:
 
     ChatMessageRequest:
       type: object
-      required: [message, sessionId, role]
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+
+    ChatMessageResponse:
+      type: object
+      required: [message, sessionId, role, sources]
       properties:
         message:
           type: string
@@ -1296,16 +1434,31 @@ components:
           type: string
         role:
           type: string
-          description: Message role provided by the caller.
-
-    ChatMessageResponse:
-      type: object
-      required: [message, sessionId]
-      properties:
-        message:
+          enum: [user, assistant]
+        status:
           type: string
-        sessionId:
-          type: string
+          nullable: true
+          enum: [ANSWERED, INSUFFICIENT_EVIDENCE, STALE_EVIDENCE, null]
+        sources:
+          type: array
+          items:
+            type: object
+            required: [sourceId, paperId, chunkId, pageNumber, similarity]
+            properties:
+              sourceId:
+                type: string
+                example: S1
+              paperId:
+                type: string
+                format: uuid
+              chunkId:
+                type: string
+                format: uuid
+              pageNumber:
+                type: integer
+                minimum: 1
+              similarity:
+                type: number
 
     PaperComparisonRequest:
       type: object
@@ -1345,7 +1498,3 @@ components:
           type: string
         futureWork:
           type: string
-
-
-
-

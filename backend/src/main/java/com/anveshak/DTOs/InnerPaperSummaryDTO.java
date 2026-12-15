@@ -6,6 +6,7 @@ public record InnerPaperSummaryDTO(
         String dataset,
         String keyFindings,
         String limitations,
-        String futureWork) {
+        String futureWork,
+        String status) {
 
 }

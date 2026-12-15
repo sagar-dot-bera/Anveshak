@@ -73,6 +73,7 @@ app:
 
 google-gemini:
   api-key: ${GEMINI_API_KEY}
+  model: ${GEMINI_MODEL:gemini-3.5-flash}
 
 arXiv:
   base-url: ${ARXIV_BASE_URL:https://oaipmh.arxiv.org/oai}

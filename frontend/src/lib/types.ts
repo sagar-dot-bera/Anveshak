@@ -94,6 +94,9 @@ export interface ResearchPaperResponse {
   pdfUrl: string;
   createdAt: string;
   updatedAt: string;
+  fullTextAvailable: boolean | null;
+  reindexRequired: boolean;
+  summaryStatus: string | null;
 }
 
 export interface NewPaperRequest {
@@ -112,26 +115,13 @@ export interface UpdatePaperRequest {
   keywords?: string[];
 }
 
-// ── Client-embedded paper upload ────────────────────────────
-// content + a base64-encoded little-endian float32[384] embedding, computed
-// in-browser via ONNX Runtime Web (see src/lib/embedding).
-export interface PaperChunkUpload {
-  content: string;
-  pageNumber: number;
-  chunkIndex: number;
-  embedding: string;
-}
-
-// ── Client-embedded semantic search ─────────────────────────
-// Same base64 float32[384] wire format as PaperChunkUpload's embedding,
-// computed from the search box text via src/lib/embedding/embedQuery.
 export interface LocalPaperSearchRequest {
-  embedding: string;
+  query: string;
   threshold: number;
 }
 
 export interface GlobalPaperSearchRequest {
-  embedding: string;
+  query: string;
   limit: number;
   threshold: number;
 }
@@ -165,18 +155,22 @@ export interface NewChatSessionRequest {
 
 export interface ChatMessageRequest {
   message: string;
-  sessionId: string;
-  role: string;
-  // Base64 float32[384] embedding of `message`, computed in-browser (see
-  // src/lib/embedding/embedQuery) so the backend never needs a text-in
-  // embedding call for chat.
-  embedding: string;
+}
+
+export interface ChatSource {
+  sourceId: string;
+  paperId: string;
+  chunkId: string;
+  pageNumber: number;
+  similarity: number;
 }
 
 export interface ChatMessageResponse {
   message: string;
   sessionId: string;
   role: string;
+  status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE' | 'STALE_EVIDENCE' | null;
+  sources: ChatSource[];
 }
 
 // ── Citations ───────────────────────────────────────────────
@@ -215,6 +209,7 @@ export interface PaperComparisonResponse {
 
 // ── Paper Summary / Literature Review ───────────────────────
 export interface InnerPaperSummaryDTO {
+  status: string;
   objective: string;
   methodology: string;
   dataset: string;
@@ -304,4 +299,3 @@ export interface RoadmapDTO {
 export interface RoadmapRequest {
   request: string;
 }
-

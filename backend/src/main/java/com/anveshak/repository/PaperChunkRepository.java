@@ -4,33 +4,43 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import com.anveshak.model.PaperChunk;
-import com.anveshak.model.ResearchPaper;
-import com.pgvector.PGvector;
 
 public interface PaperChunkRepository extends JpaRepository<PaperChunk, UUID> {
-        @Query(value = """
-                        SELECT *
-                        FROM paper_chunks
-                        WHERE paper_id = :paperId
-                        AND embeddings IS NOT NULL
-                        ORDER BY embeddings <=> CAST(:queryEmbedding AS text)::vector
-                        LIMIT :limit
-                        """, nativeQuery = true)
-        List<PaperChunk> semanticSearch(
-                        @Param("queryEmbedding") String embedding,
-                        @Param("limit") int limit,
-                        @Param("paperId") UUID paperId);
+    interface Match {
+        UUID getId();
+        UUID getPaperId();
+        String getContent();
+        Integer getPageNumber();
+        double getSimilarity();
+    }
 
-        void deleteByPaper(ResearchPaper paper);
+    // Exact within the authorized paper. The paper-id index keeps this efficient even
+    // when the global HNSW candidate set would miss chunks after filtering.
+    @Query(value = """
+            WITH scoped AS MATERIALIZED (
+                SELECT id, paper_id, content, page_number, embeddings
+                FROM paper_chunks
+                WHERE paper_id = :paperId AND embeddings IS NOT NULL AND page_number > 0
+            )
+            SELECT id, paper_id AS "paperId", content, page_number AS "pageNumber",
+                   1 - (embeddings <=> CAST(:embedding AS vector)) AS similarity
+            FROM scoped
+            WHERE 1 - (embeddings <=> CAST(:embedding AS vector)) >= :threshold
+            ORDER BY embeddings <=> CAST(:embedding AS vector), id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Match> semanticSearch(UUID paperId, String embedding, double threshold, int limit);
 
-        List<PaperChunk> findByPaperOrderByChunkIndexAsc(ResearchPaper paper);
+    @Query("select c.id from PaperChunk c where c.paper.id = :paperId and c.pageNumber > 0 and c.id in :ids")
+    List<UUID> findCurrentSourceIds(UUID paperId, List<UUID> ids);
 
-        List<PaperChunk> findByPaper(ResearchPaper paper);
+    @Modifying
+    @Query("delete from PaperChunk c where c.paper.id = :paperId")
+    void deleteByPaperId(UUID paperId);
 
-        @Query("SELECT c.chunkIndex FROM PaperChunk c WHERE c.paper = :paper")
-        List<Integer> findChunkIndicesByPaper(@Param("paper") ResearchPaper paper);
+    List<PaperChunk> findByPaperIdOrderByChunkIndexAsc(UUID paperId);
 }

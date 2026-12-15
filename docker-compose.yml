@@ -29,16 +29,13 @@ services:
         MODEL_NAME: ${MODEL_NAME:-all-MiniLM-L6-v2}
     container_name: embedding_service
     restart: unless-stopped
-    env_file:
-      - .env
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     environment:
       MODEL_NAME: ${MODEL_NAME:-all-MiniLM-L6-v2}
       ONNX_CACHE_DIR: /root/.cache/onnx_models
-    depends_on:
-      postgres:
-        condition: service_started
+      RAG_CHUNK_TOKENS: ${RAG_CHUNK_TOKENS:-200}
+      RAG_CHUNK_OVERLAP: ${RAG_CHUNK_OVERLAP:-40}
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')" ]
       start_period: 60s
@@ -65,7 +62,7 @@ services:
       postgres:
         condition: service_started
       embedding:
-        condition: service_started
+        condition: service_healthy
 
   frontend:
     build:

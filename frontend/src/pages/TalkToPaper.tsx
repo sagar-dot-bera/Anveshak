@@ -24,6 +24,7 @@ import {
   sendMessage,
 } from '@/api/chatApi';
 import type { ResearchPaperResponse } from '@/lib/types';
+import { getApiErrorMessage } from '@/lib/apiError';
 import PdfViewer from '@/components/common/PdfViewer';
 
 export default function TalkToPaper() {
@@ -34,6 +35,7 @@ export default function TalkToPaper() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'pdf' | 'metadata'>('pdf');
   const [inputValue, setInputValue] = useState('');
+  const [citationTarget, setCitationTarget] = useState<{ paperId: string; page: number } | null>(null);
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -115,8 +117,7 @@ export default function TalkToPaper() {
     },
     onError: (err) => {
       setPendingUserMessage(null);
-      toast.error('Failed to send message');
-      console.error(err);
+      toast.error(getApiErrorMessage(err, 'Failed to send message'));
     },
   });
 
@@ -288,7 +289,8 @@ export default function TalkToPaper() {
         {/* Paper Content Viewer */}
         <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col h-full">
           {activeTab === 'pdf' ? (
-            <PdfViewer paperId={selectedPaper.id} />
+            <PdfViewer paperId={selectedPaper.id}
+              citationTarget={citationTarget?.paperId === selectedPaper.id ? citationTarget : null} />
           ) : (
             <div className="flex justify-center overflow-y-auto flex-1">
               <div className="w-full max-w-[760px] bg-white rounded-lg shadow-[0_4px_24px_-10px_rgba(0,0,0,0.1)] border border-slate-200 p-8 md:p-12 flex flex-col gap-6 text-slate-800">
@@ -401,6 +403,27 @@ export default function TalkToPaper() {
                             {msg.message}
                           </ReactMarkdown>
                         </div>
+                        {msg.status === 'STALE_EVIDENCE' && (
+                          <p className="mt-2 text-xs text-slate-500">This answer refers to an older PDF index.</p>
+                        )}
+                        {msg.status == null && (
+                          <p className="mt-2 text-xs text-slate-500">Older response · sources not verified</p>
+                        )}
+                        {msg.sources?.length > 0 && (
+                          <ul aria-label="PDF sources" className="mt-3 flex flex-wrap gap-2">
+                            {msg.sources.map((source) => (
+                              <li key={source.chunkId}>
+                                <button type="button" className="rounded border px-2 py-1 text-xs text-primary"
+                                  onClick={() => {
+                                    setCitationTarget({ paperId: source.paperId, page: source.pageNumber });
+                                    setActiveTab('pdf');
+                                  }}>
+                                  {source.sourceId} · Page {source.pageNumber}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     </div>
                   ) : (

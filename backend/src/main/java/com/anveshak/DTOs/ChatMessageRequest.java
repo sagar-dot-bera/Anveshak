@@ -1,16 +1,7 @@
 package com.anveshak.DTOs;
 
-import com.anveshak.Helper.EmbeddingCodec;
-
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record ChatMessageRequest(
-        String message,
-        String sessionId,
-        String role,
-        @NotBlank String embedding) {
-
-    public float[] embeddingFloatArray() {
-        return EmbeddingCodec.decode(embedding, "chat message");
-    }
-}
+        @NotBlank @Size(max = 4000) String message) {}

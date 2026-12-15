@@ -14,6 +14,9 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> 
 
     List<ChatMessage> findBySessionOrderByCreatedAt(ChatSession session);
 
-    List<ChatMessage> findBySessionOrderByCreatedAtDesc(ChatSession session);
+    List<ChatMessage> findBySessionOrderByCreatedAtDescIdDesc(ChatSession session);
+
+    List<ChatMessage> findBySessionOrderByCreatedAtDescIdDesc(ChatSession session,
+            org.springframework.data.domain.Pageable pageable);
 
 }

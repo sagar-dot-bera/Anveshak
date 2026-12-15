@@ -97,7 +97,7 @@ public class HarvestTest {
 
         when(globalPaperRepository.existsBySourceAndExternalId("Arxiv", "2401.00001")).thenReturn(true);
         when(globalPaperRepository.existsBySourceAndExternalId("Arxiv", "2401.00002")).thenReturn(false);
-        when(embeddingServiceClient.getEmbedding(anyString())).thenReturn(new float[384]);
+        when(embeddingServiceClient.getDocumentEmbedding(anyString(), anyString())).thenReturn(new float[384]);
 
         GlobalPaperService service = new GlobalPaperService(new XMLParser(), restTemplate, globalPaperRepository,
                 embeddingServiceClient);
@@ -105,7 +105,7 @@ public class HarvestTest {
                 new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
 
         // Already-stored and duplicate records are never embedded.
-        verify(embeddingServiceClient, times(1)).getEmbedding(any());
+        verify(embeddingServiceClient, times(1)).getDocumentEmbedding(anyString(), anyString());
 
         // A page with fewer than 100 new papers is still saved.
         ArgumentCaptor<List<GlobalPaper>> saved = ArgumentCaptor.forClass(List.class);

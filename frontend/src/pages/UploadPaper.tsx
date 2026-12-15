@@ -19,7 +19,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { runClientSidePaperUpload, type UploadProgressState } from '@/lib/embedding/uploadPipeline';
+import { createPaper } from '@/api/papersApi';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { useUploadContext } from '@/lib/uploadContext';
 import {
   mockLanguages,
@@ -227,40 +228,6 @@ export default function UploadPaper() {
       { ...prev[2], status: 'waiting' },
     ]);
 
-    // Drives the same three-step UI as before, but from the real client-side
-    // pipeline (PDF extraction -> in-browser embedding -> AI summary) instead
-    // of a simulated timer.
-    const handlePipelineProgress = (progressState: UploadProgressState) => {
-      if (progressState.stage === 'extracting') {
-        const pct = progressState.pagesTotal > 0
-          ? (progressState.pagesProcessed / progressState.pagesTotal) * 30
-          : 5;
-        setUploadProgress(Math.max(5, Math.round(pct)));
-        setAnalysisSteps((prev) => [
-          { ...prev[0], status: 'in-progress' },
-          { ...prev[1], status: 'waiting' },
-          { ...prev[2], status: 'waiting' },
-        ]);
-      } else if (progressState.stage === 'embedding') {
-        const pct = progressState.chunksTotal > 0
-          ? 30 + (progressState.chunksProcessed / progressState.chunksTotal) * 60
-          : 30;
-        setUploadProgress(Math.round(pct));
-        setAnalysisSteps((prev) => [
-          { ...prev[0], status: 'completed' },
-          { ...prev[1], status: 'in-progress' },
-          { ...prev[2], status: 'waiting' },
-        ]);
-      } else if (progressState.stage === 'finalizing') {
-        setUploadProgress(95);
-        setAnalysisSteps((prev) => [
-          { ...prev[0], status: 'completed' },
-          { ...prev[1], status: 'completed' },
-          { ...prev[2], status: 'in-progress' },
-        ]);
-      }
-    };
-
     try {
       const parsedYear = Number(data.year) || new Date().getFullYear();
       const authorsArray = data.authors
@@ -269,13 +236,22 @@ export default function UploadPaper() {
 
       const paperPayload = {
         title: data.title?.trim() || selectedFile.name.replace(/\.[^/.]+$/, ''),
-        abstractText: `Research paper uploaded in ${data.language}.`,
+        abstractText: '',
         authors: authorsArray.length > 0 ? authorsArray : ['Unknown Author'],
         publicationYear: parsedYear,
         keywords: keywords.length > 0 ? keywords : ['Research'],
       };
 
-      await runClientSidePaperUpload(paperPayload, selectedFile, handlePipelineProgress);
+      const paper = await createPaper(paperPayload, selectedFile, (percent) => {
+        setUploadProgress(Math.max(5, Math.round(percent * 0.9)));
+        if (percent === 100) {
+          setAnalysisSteps((prev) => [
+            { ...prev[0], status: 'completed' },
+            { ...prev[1], status: 'in-progress' },
+            { ...prev[2], status: 'waiting' },
+          ]);
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ['papers'] });
 
       setUploadProgress(100);
@@ -285,9 +261,13 @@ export default function UploadPaper() {
         { ...prev[2], status: 'completed' },
       ]);
 
-      toast.success('Paper uploaded and analyzed successfully!', {
-        description: `"${paperPayload.title}" has been saved to your library.`,
-      });
+      if (paper.fullTextAvailable === false) {
+        toast.warning('Paper saved with metadata only', { description: 'No PDF text could be extracted.' });
+      } else if (paper.summaryStatus === 'FAILED') {
+        toast.warning('Paper indexed; summary unavailable');
+      } else {
+        toast.success('Paper uploaded and indexed');
+      }
 
       setTimeout(() => {
         resetUploadState();
@@ -299,7 +279,7 @@ export default function UploadPaper() {
           navigate('/dashboard');
         }
       }, 1000);
-    } catch (err: any) {
+    } catch (err) {
       setIsUploading(false);
       setUploadProgress(0);
       setAnalysisSteps((prev) => [
@@ -307,7 +287,7 @@ export default function UploadPaper() {
         { ...prev[1], status: 'waiting' },
         { ...prev[2], status: 'waiting' },
       ]);
-      const errMsg = err.response?.data?.msg || err.response?.data?.error || 'Failed to analyze the paper.';
+      const errMsg = getApiErrorMessage(err, 'Failed to index the paper.');
       toast.error('Upload failed', {
         description: errMsg,
       });
